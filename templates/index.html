@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Data SHU dan Anggota</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; padding: 18px; background: #fafafa; color: #111; }
+    h2, h3, h4 { margin-top: 30px; }
+    .table-wrap { margin: 12px 0; background: #fff; padding: 8px; border-radius: 8px; box-shadow: 0 6px 18px rgba(15,23,42,0.06); overflow: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 720px; }
+    table, th, td { border: 1px solid #ddd; }
+    th, td { padding: 8px; text-align: left; vertical-align: middle; }
+    th { background: #f3f4f6; font-weight: 600; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: #6b7280; font-size: 13px; }
+    .badge-yes { background: #10b981; color: #fff; padding: 4px 8px; border-radius: 999px; display: inline-block; }
+    .badge-no { background: #ef4444; color: #fff; padding: 4px 8px; border-radius: 999px; display: inline-block; }
+    .form-container { margin: 12px 0; padding: 12px; background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(16,24,40,0.05); }
+    .form-container label { display: block; margin-bottom: 4px; font-weight: 600; }
+    .form-container input, .form-container select { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ccc; margin-bottom: 12px; }
+    .form-container button { padding: 8px 12px; border-radius: 6px; border: none; background: #2563eb; color: #fff; cursor: pointer; }
+    .form-container button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error { color: #b91c1c; margin-top: 8px; display: none; }
+    .success { color: #065f46; margin-top: 8px; display: none; }
+    .result-wrap { margin-top: 12px; padding: 12px; background: #fff; border-radius: 8px; box-shadow: 0 4px 12px rgba(16,24,40,0.05); }
+    .controls { margin: 12px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button.refresh { background: #059669; }
+  </style>
+</head>
+<body>
+  <!-- Tabel Data Anggota -->
+  <h2>Data Anggota</h2>
+  <div class="table-wrap">
+    <table id="tableAnggota">
+      <thead>
+        <tr>
+          <th>ID User</th>
+          <th>Nama Lengkap</th>
+          <th>Tanggal Persetujuan</th>
+          <th>Kabisat</th>
+          <th>Year</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Tabel Data Simpanan Anggota -->
+  <h2>Data Simpanan Anggota</h2>
+  <div class="table-wrap">
+    <table id="tableSimpanan">
+      <thead>
+        <tr>
+          <th>ID User</th>
+          <th>Tanggal Persetujuan</th>
+          <th>Tanggal Sekarang</th>
+          <th class="num">Total Simpanan Pribadi</th>
+          <th class="num">Total Simpanan Keseluruhan</th>
+          <th class="num">Rata Rata Simpanan (frac & %)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Tabel Data Perhitungan -->
+  <h2>Data Perhitungan</h2>
+  <div class="table-wrap">
+    <table id="tablePerhitungan">
+      <thead>
+        <tr>
+          <th class="num">ID User</th>
+          <th class="num">M Value</th>
+          <th class="num">N Value</th>
+          <th class="num">R Value (frac)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Tabel Data SHU -->
+  <h2>Data SHU</h2>
+  <div class="table-wrap">
+    <table id="tableSHU">
+      <thead>
+        <tr>
+          <th>ID SHU</th>
+          <th>Nama SHU</th>
+          <th class="num">Persentase</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Tabel Data Bisnis Koperasi -->
+  <h2>Data Bisnis Koperasi</h2>
+  <div class="controls">
+    <button id="btnRefreshBisnis" class="refresh">Refresh Tabel</button>
+  </div>
+  <div class="table-wrap">
+    <table id="tableBisnis">
+      <thead>
+        <tr>
+          <th>Tanggal Pendapatan</th>
+          <th>Nama Pendapatan</th>
+          <th class="num">Total Pendapatan</th>
+          <!-- <th class="num">Total SHU</th> -->
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- Form Tambah Simpanan Baru -->
+  <h2>Tambah Simpanan Baru</h2>
+  <div class="form-container">
+    <form id="formSimpananBaru">
+      <label for="user_id">ID User</label>
+      <select id="user_id" name="user_id" required>
+        <option value="" disabled selected>Pilih ID User</option>
+      </select>
+      <label for="tanggal_transaksi">Tanggal Transaksi</label>
+      <input type="datetime-local" id="tanggal_transaksi" name="tanggal_transaksi" required>
+      <label for="jumlah_bayar">Jumlah Bayar (Rp)</label>
+      <input type="number" id="jumlah_bayar" name="jumlah_bayar" placeholder="Masukkan jumlah bayar" required>
+      <button type="submit">Kirim</button>
+      <div id="formSimpananError" class="error"></div>
+      <div id="formSimpananSuccess" class="success"></div>
+    </form>
+  </div>
+
+<div class="controls">
+    <button id="btnDeleteHU" class="refresh" style="background-color: #b91c1c; padding: 10px 20px; font-size: 16px; border: none; border-radius: 5px; cursor: pointer; color: white; transition: background-color 0.3s; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);"
+            onmouseover="this.style.backgroundColor='#169c65';" 
+            onmouseout="this.style.backgroundColor='#1cb97a';">Hapus Semua Data HU</button>
+    <button id="btnDeleteSHU" class="refresh" style="background-color: #b91c1c; padding: 10px 20px; font-size: 16px; border: none; border-radius: 5px; cursor: pointer; color: white; transition: background-color 0.3s; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);"
+            onmouseover="this.style.backgroundColor='#9a1616';" 
+            onmouseout="this.style.backgroundColor='#b91c1c';">Hapus Semua Data SHU</button>
+    <button id="btnDeleteSimpanan" class="refresh" style="background-color: #b91c1c; padding: 10px 20px; font-size: 16px; border: none; border-radius: 5px; cursor: pointer; color: white; transition: background-color 0.3s; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);"
+            onmouseover="this.style.backgroundColor='#9a1616';" 
+            onmouseout="this.style.backgroundColor='#b91c1c';">Hapus Semua Data Simpanan</button>
+
+          
+</div>
+
+
+  <!-- Form Tambah Hasil Usaha -->
+  <h2>Tambah Hasil Usaha</h2>
+  <div class="form-container">
+    <form id="formHasilUsaha">
+      <label for="tanggal_pendapatan">Tanggal Pendapatan</label>
+      <input type="datetime-local" id="tanggal_pendapatan" name="tanggal_pendapatan" required>
+      <label for="nama_sumber">Nama Sumber</label>
+      <input type="text" id="nama_sumber" name="nama_sumber" placeholder="Masukkan nama sumber" required>
+      <label for="total_pendapatan">Total Pendapatan (Rp)</label>
+      <input type="number" id="total_pendapatan" name="total_pendapatan" placeholder="Masukkan total pendapatan" required>
+      <button type="submit">Kirim</button>
+      <div id="formError" class="error"></div>
+      <div id="formSuccess" class="success"></div>
+    </form>
+    <!-- Respons API -->
+    <div id="apiResponse" class="result-wrap" style="display:none;">
+      <h3>Respons API</h3>
+      <p id="message"></p>
+      <p>Total SHU: <span id="totalSHU" class="num"></span></p>
+      <h4>Pembagian Persentase Hasil Usaha</h4>
+      <table id="tablePembagian">
+        <thead>
+          <tr>
+            <th>ID SHU Total</th>
+            <th>ID SHU</th>
+            <th>Nama SHU</th>
+            <th>Persentase</th>
+            <th>Jumlah HU</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h4>Detail SHU Anggota</h4>
+      <div class="controls">
+        <button id="btnRefreshDetailSHU" class="refresh">Refresh Detail SHU</button>
+      </div>
+      <table id="tableDetailSHUAnggota">
+        <thead>
+          <tr>
+            <th>ID User</th>
+            <th>Tanggal Pendapatan</th>
+            <th class="num">Simpanan User</th>
+            <th class="num">Simpanan Koperasi</th>
+            <th class="num">M Value</th>
+            <th class="num">N Value</th>
+            <th class="num">Rasio Simpanan</th>
+            <th class="num">Hasil Usaha</th>
+            <th class="num">Jumlah HU</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h4>Daftar HU Anggota</h4>
+      <div class="controls">
+        <button id="btnRefreshHUAnggota" class="refresh">Refresh Daftar HU Anggota</button>
+      </div>
+      <table id="tableHUAnggota">
+        <thead>
+          <tr>
+            <th>ID User</th>
+            <th class="num">Total Pendapatan HU User</th>
+            <th class="num">Total Pendapatan HU Keseluruhan</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <h4>Tambah SHU Tahunan</h4>
+      <div class="form-container">
+        <form id="formShuTahunan">
+          <label for="periode_awal">Periode Awal (Tahun)</label>
+          <input type="number" id="periode_awal" name="periode_awal" placeholder="Masukkan tahun awal (e.g., 2014)" required min="1900" max="2100">
+          <label for="periode_akhir">Periode Akhir (Tahun)</label>
+          <input type="number" id="periode_akhir" name="periode_akhir" placeholder="Masukkan tahun akhir (e.g., 2025)" required min="1900" max="2100">
+          <label for="nama_pendapatan">Nama Pendapatan</label>
+          <input type="text" id="nama_pendapatan" name="nama_pendapatan" placeholder="Masukkan nama pendapatan (e.g., bunga)" required>
+          <label for="total_pendapatan_tahunan">Total Pendapatan (Rp)</label>
+          <input type="number" id="total_pendapatan_tahunan" name="total_pendapatan" placeholder="Masukkan total pendapatan" required min="0">
+          <button type="submit">Kirim</button>
+          <div id="formShuTahunanError" class="error"></div>
+          <div id="formShuTahunanSuccess" class="success"></div>
+        </form>
+      </div>
+      <h4>SHU Jasa Modal Anggota 1 Tahun Periode</h4>
+      <div class="table-wrap">
+        <table id="tableShuTahunan">
+          <thead>
+            <tr>
+              <th>ID User</th>
+              <th class="num">Total SHU Tahunan</th>
+              <th>Periode Awal</th>
+              <th>Periode Akhir</th>
+              <th class="num">SHU Anggota</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h4>SHU Cadangan Anggota 1 Tahun Periode</h4>
+      <div class="table-wrap">
+        <table id="tableCadanganTahunan">
+          <thead>
+            <tr>
+              <th>ID User</th>
+              <th class="num">Total SHU Tahunan</th>
+              <th>Periode Awal</th>
+              <th>Periode Akhir</th>
+              <th class="num">SHU Anggota</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="controls">
+     <h4>SHU Perolehan Dana Cadangan Anggota</h4>
+      <div class="controls">
+        <button id="btnRefreshPerolehanAnggota" class="refresh">Refresh Perolehan SHU Anggota</button>
+      </div>
+    <table id="tablePerolehanSHU">
+      <thead>
+        <tr>
+          <th>Aksi</th>
+          <th>ID User</th>
+          <th class="num">Total Perolehan</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <h4>Detail Perolehan SHU</h4>
+    <table id="tableDetailSHU">
+      <thead>
+        <tr>
+          <th>ID User</th>
+          <th>ID SHU Total</th>
+          <th>Periode Start</th>
+          <th>Periode End</th>
+          <th>Nama Pendapatan</th>
+          <th class="num">Jumlah SHU</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    </div>
+  </div>
+
+  <script>
+    // Inisialisasi URL API
+    const URL_SHU = "http://localhost:8080/api/viewSHU";
+    const URL_GET_M = "http://localhost:8080/api/getM";
+    const URL_ADD_HASIL_USAHA = "http://localhost:8080/api/addHasilUsaha";
+    const URL_DATA_SHU = "http://localhost:8080/api/dataSHU";
+    const URL_LOG_SHU = "http://localhost:8080/api/logShuAll";
+    const URL_ADD_SIMPANAN = "http://localhost:8080/api/addSimpanan";
+    const URL_TOTAL_HU_BY_USER = "http://localhost:8080/api/totalHUByUser";
+    const URL_ADD_SHU_TAHUNAN = "http://localhost:8080/api/addShuTahunan";
+    const URL_PEROLEHAN_SHU = "http://localhost:8080/api/perolehanSHUByUser";
+    const URL_PEROLEHAN_SHU_DETAIL = "http://localhost:8080/api/perolehanSHUByUserDetail";
+    const URL_SHU_FINAL = "http://localhost:8080/api/GetSHUCadanganByUser";
+    const URL_DELETE_HU = "http://localhost:8080/api/deleteAllDataHasilUsaha";
+    const URL_DELETE_SHU = "http://localhost:8080/api/deleteAllDataSHU";
+    const URL_DELETE_SIMPANAN = "http://localhost:8080/api/deleteAllDataSimpanan";
+
+    // Seleksi elemen tabel
+    const tbodyAnggota = document.querySelector("#tableAnggota tbody");
+    const tbodySimpanan = document.querySelector("#tableSimpanan tbody");
+    const tbodyPerhitungan = document.querySelector("#tablePerhitungan tbody");
+    const tbodySHU = document.querySelector("#tableSHU tbody");
+    const tbodyBisnis = document.querySelector("#tableBisnis tbody");
+    const tableDetailSHUAnggotaBody = document.querySelector("#tableDetailSHUAnggota tbody");
+    const tableHUAnggotaBody = document.querySelector("#tableHUAnggota tbody");
+    const tableShuTahunanBody = document.querySelector("#tableShuTahunan tbody");
+    const tableCadanganTahunanBody = document.querySelector("#tableCadanganTahunan tbody");
+    const tableBody = document.querySelector("#tablePerolehanSHU tbody");
+    const tablePerolehanSHUBody = document.querySelector("#tablePerolehanSHU tbody");
+    const tableDetailSHUBody = document.querySelector("#tableDetailSHU tbody");
+
+
+    // Seleksi elemen form dan respons
+    const formHasilUsaha = document.getElementById("formHasilUsaha");
+    const errorEl = document.getElementById("formError");
+    const successEl = document.getElementById("formSuccess");
+    const apiResponseDiv = document.getElementById("apiResponse");
+    const messageEl = document.getElementById("message");
+    const totalSHUEl = document.getElementById("totalSHU");
+    const tablePembagianBody = document.querySelector("#tablePembagian tbody");
+    const btnRefreshBisnis = document.getElementById("btnRefreshBisnis");
+    const btnRefreshDetailSHU = document.getElementById("btnRefreshDetailSHU");
+    const btnRefreshHUAnggota = document.getElementById("btnRefreshHUAnggota");
+    const btnRefreshPerolehanAnggota = document.getElementById("btnRefreshPerolehanAnggota");
+    const btnDeleteHU = document.getElementById("btnDeleteHU");
+    const btnDeleteSHU = document.getElementById("btnDeleteSHU");
+    const btnDeleteSimpanan = document.getElementById("btnDeleteSimpanan");
+    
+
+
+
+    // Seleksi elemen form simpanan baru
+    const formSimpananBaru = document.getElementById("formSimpananBaru");
+    const simpananErrorEl = document.getElementById("formSimpananError");
+    const simpananSuccessEl = document.getElementById("formSimpananSuccess");
+    const userIdSelect = document.getElementById("user_id");
+
+    // Seleksi elemen form SHU tahunan
+    const formShuTahunan = document.getElementById("formShuTahunan");
+    const shuTahunanErrorEl = document.getElementById("formShuTahunanError");
+    const shuTahunanSuccessEl = document.getElementById("formShuTahunanSuccess");
+
+    // Fungsi bantu untuk memformat data
+    function fmtDateTime(value) {
+      if (!value) return '-';
+      const d = new Date(value);
+      if (isNaN(d)) return value;
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function fmtNum(n) {
+      if (n == null || n === '') return '-';
+      const num = Number(n);
+      if (isNaN(num)) return n;
+      return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(num);
+    }
+
+    function fmtFrac(n, dec = 10) {
+      if (n == null || n === '') return '-';
+      const num = Number(n);
+      if (isNaN(num)) return n;
+      return num.toFixed(dec);
+    }
+
+    function fmtPctFromFrac(n, dec = 2) {
+      if (n == null || n === '') return '-';
+      const num = Number(n);
+      if (isNaN(num)) return n;
+      return (num * 100).toFixed(dec) + '%';
+    }
+
+    // Fungsi untuk mengambil data anggota dan mengisi tabel serta dropdown user_id
+    async function fetchAnggota() {
+      try {
+        const res = await fetch(URL_GET_M, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`GET_M failed: ${res.status}`);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (data ? [data] : []);
+
+        tbodyAnggota.innerHTML = '';
+        tbodySimpanan.innerHTML = '';
+        tbodyPerhitungan.innerHTML = '';
+        userIdSelect.innerHTML = '<option value="" disabled selected>Pilih ID User</option>';
+
+        if (!arr.length) {
+          tbodyAnggota.innerHTML = '<tr><td colspan="5" class="muted">Tidak ada data anggota</td></tr>';
+          tbodySimpanan.innerHTML = '<tr><td colspan="6" class="muted">Tidak ada data simpanan</td></tr>';
+          tbodyPerhitungan.innerHTML = '<tr><td colspan="4" class="muted">Tidak ada data perhitungan</td></tr>';
+          return;
+        }
+
+        arr.forEach(r => {
+          const id = r.id_user || r.ID || r.id || '-';
+          const nama = r.nama_lengkap || r.NamaLengkap || r.nama || '-';
+          const tgl = r.tanggal_persetujuan || r.TanggalPersetujuan || r.tanggal;
+          const leap = r.leap_year || r.LeapYear || r.leap;
+          const year = r.year || r.Year || '-';
+          const leapHtml = (leap == 1 || leap === true || leap === 'true') ? '<span class="badge-yes">Ya</span>' : '<span class="badge-no">Tidak</span>';
+
+          // Isi tabel Data Anggota
+          tbodyAnggota.innerHTML += `<tr>
+            <td>${id}</td>
+            <td>${nama}</td>
+            <td>${fmtDateTime(tgl)}</td>
+            <td>${leapHtml}</td>
+            <td class="num">${year}</td>
+          </tr>`;
+
+          // Isi tabel Data Simpanan Anggota
+          const today = r.tanggal_hari_ini || r.TanggalHariIni || new Date().toISOString();
+          const totalP = Number(r.total_simpanan_pribadi || r.TotalSimpananPribadi || r.total_simpanan || 0);
+          const totalAll = Number(r.total_simpanan_keseluruhan || r.TotalSimpananKeseluruhan || r.grand_total || 0);
+          let rata = r.rata_rata_simpanan || r.RataRataSimpanan || (totalAll ? totalP / totalAll : 0);
+          rata = Number(rata) || 0;
+          tbodySimpanan.innerHTML += `<tr>
+            <td>${id}</td>
+            <td>${fmtDateTime(tgl)}</td>
+            <td>${fmtDateTime(today)}</td>
+            <td class="num">Rp ${fmtNum(totalP)}</td>
+            <td class="num">Rp ${fmtNum(totalAll)}</td>
+            <td class="num">${fmtFrac(rata, 10)} (${fmtPctFromFrac(rata, 2)})</td>
+          </tr>`;
+
+          // Isi tabel Data Perhitungan
+          const mVal = Number(r.m_value || r.M || r.m || 0);
+          const nVal = Number(r.n_value || r.DaysInYear || r.days_in_year || 0);
+          tbodyPerhitungan.innerHTML += `<tr>
+            <td class="num">${id}</td>
+            <td class="num">${mVal}</td>
+            <td class="num">${nVal}</td>
+            <td class="num">${fmtFrac(rata, 10)}</td>
+          </tr>`;
+
+          // Isi dropdown user_id
+          userIdSelect.innerHTML += `<option value="${id}">${id} - ${nama}</option>`;
+        });
+      } catch (err) {
+        console.error("Error loading anggota:", err);
+        tbodyAnggota.innerHTML = '<tr><td colspan="5" class="muted">Gagal memuat data anggota (cek console)</td></tr>';
+        tbodySimpanan.innerHTML = '<tr><td colspan="6" class="muted">Gagal memuat simpanan</td></tr>';
+        tbodyPerhitungan.innerHTML = '<tr><td colspan="4" class="muted">Gagal memuat perhitungan</td></tr>';
+      }
+    }
+
+    // Fungsi untuk mengambil data SHU
+    async function fetchSHU() {
+      try {
+        const res = await fetch(URL_SHU, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`viewSHU failed: ${res.status}`);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (data ? [data] : []);
+
+        tbodySHU.innerHTML = '';
+        if (!arr.length) {
+          tbodySHU.innerHTML = '<tr><td colspan="3" class="muted">Tidak ada data SHU</td></tr>';
+          return;
+        }
+
+        arr.forEach(r => {
+          const id = r.ID || r.id || r.id_shu || '-';
+          const nama = r.NamaSHU || r.nama_shu || r.nama || '-';
+          const pers = Number(r.Persentase || r.persentase || r.pers || 0);
+          tbodySHU.innerHTML += `<tr>
+            <td>${id}</td>
+            <td>${nama}</td>
+            <td class="num">${fmtNum(pers)}%</td>
+          </tr>`;
+        });
+      } catch (err) {
+        console.error("Error loading SHU:", err);
+        tbodySHU.innerHTML = '<tr><td colspan="3" class="muted">Gagal memuat data SHU (cek console)</td></tr>';
+      }
+    }
+
+    // Fungsi untuk mengambil data bisnis koperasi
+    async function fetchDaftarBisnis() {
+      try {
+        const res = await fetch(URL_DATA_SHU, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`dataSHU failed: ${res.status}`);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (data ? [data] : []);
+
+        tbodyBisnis.innerHTML = '';
+        if (!arr.length) {
+          tbodyBisnis.innerHTML = '<tr><td colspan="4" class="muted">Tidak ada data bisnis koperasi</td></tr>';
+          return;
+        }
+
+        arr.forEach(item => {
+          tbodyBisnis.innerHTML += `<tr>
+            <td>${fmtDateTime(item.tanggal_pendapatan)}</td>
+            <td>${item.nama_pendapatan || '-'}</td>
+            <td class="num">Rp ${fmtNum(item.total_pendapatan)}</td>
+          </tr>`;
+        });
+      } catch (err) {
+        console.error("Error loading daftar bisnis:", err);
+        tbodyBisnis.innerHTML = '<tr><td colspan="4" class="muted">Gagal memuat data bisnis (cek console)</td></tr>';
+      }
+    }
+
+
+   // Fungsi ambil daftar perolehan (total per user)
+async function fetchDaftarPerolehanSHU() {
+  try {
+    const res = await fetch(URL_PEROLEHAN_SHU, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`dataSHU failed: ${res.status}`);
+    const data = await res.json();
+
+    const arr = Array.isArray(data.data) ? data.data : [];
+
+    tablePerolehanSHUBody.innerHTML = '';
+    if (!arr.length) {
+      tablePerolehanSHUBody.innerHTML = '<tr><td colspan="3" class="muted">Tidak ada data perolehan SHU anggota</td></tr>';
+      return;
+    }
+
+    arr.forEach(item => {
+      tablePerolehanSHUBody.innerHTML += `<tr>
+        <td><button onclick="fetchDetailSHU(${item.id_user})">Detail</button></td>
+        <td>${item.id_user}</td>
+        <td class="num">Rp ${fmtNum(item.total_jumlah_shu)}</td>
+      </tr>`;
+    });
+  } catch (err) {
+    console.error("Error loading daftar SHU:", err);
+    tablePerolehanSHUBody.innerHTML = '<tr><td colspan="3" class="muted">Gagal memuat data SHU (cek console)</td></tr>';
+  }
+}
+
+// Fungsi ambil detail perolehan per user
+async function fetchDetailSHU(idUser) {
+  try {
+    const res = await fetch(`${URL_PEROLEHAN_SHU_DETAIL}?id_user=${idUser}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`detailSHU failed: ${res.status}`);
+    const data = await res.json();
+
+    const arr = Array.isArray(data.data) ? data.data : [];
+
+    tableDetailSHUBody.innerHTML = '';
+    if (!arr.length) {
+      tableDetailSHUBody.innerHTML = `<tr><td colspan="6" class="muted">Tidak ada detail SHU untuk user ${idUser}</td></tr>`;
+      return;
+    }
+
+    arr.forEach(item => {
+      tableDetailSHUBody.innerHTML += `<tr>
+        <td>${item.id_user}</td>
+        <td>${item.id_shu_total}</td>
+        <td>${item.periode_start}</td>
+        <td>${item.periode_end}</td>
+        <td>${item.nama_pendapatan}</td>
+        <td class="num">Rp ${fmtNum(item.jumlah_shu)}</td>
+      </tr>`;
+    });
+  } catch (err) {
+    console.error("Error loading detail SHU:", err);
+    tableDetailSHUBody.innerHTML = `<tr><td colspan="6" class="muted">Gagal memuat detail SHU (cek console)</td></tr>`;
+  }
+}
+
+
+
+
+    // Fungsi untuk mengambil dan mengelompokkan detail SHU anggota
+    async function fetchDetailSHUAnggota() {
+      try {
+        const res = await fetch(URL_LOG_SHU, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`logShu failed: ${res.status}`);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (data ? [data] : []);
+
+        // Kelompokkan data berdasarkan id_user
+        const grouped = {};
+        arr.forEach(item => {
+          const id_user = item.id_user || '-';
+          if (!grouped[id_user]) grouped[id_user] = [];
+          grouped[id_user].push(item);
+        });
+
+        // Urutkan id_user
+        const sortedIds = Object.keys(grouped).sort((a, b) => Number(a) - Number(b));
+
+        tableDetailSHUAnggotaBody.innerHTML = '';
+        if (!arr.length) {
+          tableDetailSHUAnggotaBody.innerHTML = '<tr><td colspan="9" class="muted">Tidak ada detail SHU anggota</td></tr>';
+          return;
+        }
+
+        sortedIds.forEach(id_user => {
+          const entries = grouped[id_user];
+          const rowSpan = entries.length;
+          entries.forEach((item, index) => {
+            const row = `<tr>
+              ${index === 0 ? `<td rowspan="${rowSpan}" class="num">${id_user}</td>` : ''}
+              <td>${fmtDateTime(item.tanggal_pendapatan)}</td>
+              <td class="num">Rp ${fmtNum(item.simpanan_user)}</td>
+              <td class="num">Rp ${fmtNum(item.simpanan_koperasi)}</td>
+              <td class="num">${item.m_value || '-'}</td>
+              <td class="num">${item.n_value || '-'}</td>
+              <td class="num">${fmtFrac(item.rasio_simpanan)}</td>
+              <td class="num">Rp ${fmtNum(item.hasil_usaha)}</td>
+              <td class="num">Rp ${fmtNum(item.jumlah_shu)}</td>
+            </tr>`;
+            tableDetailSHUAnggotaBody.innerHTML += row;
+          });
+        });
+      } catch (err) {
+        console.error("Error loading detail SHU anggota:", err);
+        tableDetailSHUAnggotaBody.innerHTML = '<tr><td colspan="9" class="muted">Gagal memuat detail SHU anggota (cek console)</td></tr>';
+      }
+    }
+
+    // Fungsi untuk mengambil dan menampilkan daftar HU anggota
+    async function fetchHUAnggota() {
+      try {
+        const res = await fetch(URL_TOTAL_HU_BY_USER, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`totalHUByUser failed: ${res.status}`);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (data ? [data] : []);
+
+        tableHUAnggotaBody.innerHTML = '';
+        if (!arr.length) {
+          tableHUAnggotaBody.innerHTML = '<tr><td colspan="3" class="muted">Tidak ada data HU anggota</td></tr>';
+          return;
+        }
+
+        arr.forEach(item => {
+          tableHUAnggotaBody.innerHTML += `<tr>
+            <td>${item.id_user || '-'}</td>
+            <td class="num">Rp ${fmtNum(item.total_shu)}</td>
+            <td class="num">Rp ${fmtNum(item.total_pendapatan)}</td>
+          </tr>`;
+        });
+      } catch (err) {
+        console.error("Error loading HU anggota:", err);
+        tableHUAnggotaBody.innerHTML = '<tr><td colspan="3" class="muted">Gagal memuat data HU anggota (cek console)</td></tr>';
+      }
+    }
+
+    // Fungsi untuk render tabel
+  function renderTable(tbody, arr) {
+    tbody.innerHTML = '';
+    if (!arr.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">Tidak ada data</td></tr>';
+      return;
+    }
+    arr.forEach(item => {
+      tbody.innerHTML += `<tr>
+        <td>${item.id_user || '-'}</td>
+        <td class="num">Rp ${fmtNum(item.total_shu_tahunan)}</td>
+        <td>${item.periode_start || '-'}</td>
+        <td>${item.periode_end || '-'}</td>
+        <td class="num">Rp ${fmtNum(item.shu_anggota)}</td>
+      </tr>`;
+    });
+  }
+
+    // // Fungsi untuk mengambil dan menampilkan hasil SHU tahunan
+    // async function fetchShuTahunan(data) {
+    //   tableShuTahunanBody.innerHTML = '';
+    //   try {
+    //     if (!data || !data.data) throw new Error('Invalid response format');
+    //     const arr = Array.isArray(data.data) ? data.data : [];
+
+    //     if (!arr.length) {
+    //       tableShuTahunanBody.innerHTML = '<tr><td colspan="5" class="muted">Tidak ada data SHU tahunan</td></tr>';
+    //       return;
+    //     }
+
+    //     arr.forEach(item => {
+    //       tableShuTahunanBody.innerHTML += `<tr>
+    //         <td>${item.id_user || '-'}</td>
+    //         <td class="num">Rp ${fmtNum(item.total_shu_tahunan)}</td>
+    //         <td>${item.periode_start || '-'}</td>
+    //         <td>${item.periode_end || '-'}</td>
+    //         <td class="num">Rp ${fmtNum(item.shu_anggota)}</td>
+    //       </tr>`;
+    //     });
+    //   } catch (err) {
+    //     console.error("Error loading SHU tahunan:", err);
+    //     tableShuTahunanBody.innerHTML = '<tr><td colspan="5" class="muted">Gagal memuat data SHU tahunan (cek console)</td></tr>';
+    //   }
+    // }
+
+     // Fungsi utama ambil & tampilkan
+  async function fetchShuTahunan(data) {
+    try {
+      if (!data || !data.data) throw new Error('Invalid response format');
+      const arr = Array.isArray(data.data) ? data.data : [];
+
+      // Filter berdasarkan jenis
+      const jasaModal = arr.filter(item => item.jenis === "jasa modal anggota");
+      const danaCadangan = arr.filter(item => item.jenis === "dana cadangan");
+
+      // Render ke tabel masing-masing
+      renderTable(tableShuTahunanBody, jasaModal);
+      renderTable(tableCadanganTahunanBody, danaCadangan);
+
+    } catch (err) {
+      console.error("Error loading SHU tahunan:", err);
+      tableShuTahunanBody.innerHTML = '<tr><td colspan="5" class="muted">Gagal memuat data</td></tr>';
+      tableCadanganTahunanBody.innerHTML = '<tr><td colspan="5" class="muted">Gagal memuat data</td></tr>';
+    }
+  }
+
+    // Muat data awal
+    fetchAnggota();
+    fetchSHU();
+    fetchDaftarBisnis();
+    fetchDetailSHUAnggota();
+    fetchHUAnggota();
+    fetchDaftarPerolehanSHU();
+
+    // Event listener untuk tombol refresh Data Bisnis Koperasi
+    btnRefreshBisnis.addEventListener("click", async () => {
+      btnRefreshBisnis.disabled = true;
+      btnRefreshBisnis.textContent = "Refreshing...";
+      await fetchDaftarBisnis();
+      btnRefreshBisnis.disabled = false;
+      btnRefreshBisnis.textContent = "Refresh Tabel";
+    });
+
+    // Event listener untuk tombol refresh Detail SHU Anggota
+    btnRefreshDetailSHU.addEventListener("click", async () => {
+      btnRefreshDetailSHU.disabled = true;
+      btnRefreshDetailSHU.textContent = "Refreshing...";
+      await fetchDetailSHUAnggota();
+      btnRefreshDetailSHU.disabled = false;
+      btnRefreshDetailSHU.textContent = "Refresh Detail SHU";
+    });
+
+    // Event listener untuk tombol refresh Daftar HU Anggota
+    btnRefreshHUAnggota.addEventListener("click", async () => {
+      btnRefreshHUAnggota.disabled = true;
+      btnRefreshHUAnggota.textContent = "Refreshing...";
+      await fetchHUAnggota();
+      btnRefreshHUAnggota.disabled = false;
+      btnRefreshHUAnggota.textContent = "Refresh Daftar HU Anggota";
+    });
+
+    // Event listener untuk tombol refresh Perolehan SHU Anggota
+    btnRefreshPerolehanAnggota.addEventListener("click", async () => {
+      btnRefreshPerolehanAnggota.disabled = true;
+      btnRefreshPerolehanAnggota.textContent = "Refreshing...";
+      await fetchDaftarPerolehanSHU();
+      btnRefreshPerolehanAnggota.disabled = false;
+      btnRefreshPerolehanAnggota.textContent = "Refresh Perolehan SHU Anggota";
+    }); 
+
+
+
+    // Event listener untuk form Tambah Hasil Usaha
+    formHasilUsaha.addEventListener("submit", async e => {
+      e.preventDefault();
+      errorEl.style.display = 'none';
+      successEl.style.display = 'none';
+      apiResponseDiv.style.display = 'none';
+      tablePembagianBody.innerHTML = '';
+      tableDetailSHUAnggotaBody.innerHTML = '';
+      tableHUAnggotaBody.innerHTML = '';
+      tableShuTahunanBody.innerHTML = '';
+      messageEl.textContent = '';
+      totalSHUEl.textContent = '';
+
+      const tanggalPendapatan = document.getElementById("tanggal_pendapatan").value;
+      const namaSumber = document.getElementById("nama_sumber").value.trim();
+      const totalPendapatan = parseFloat(document.getElementById("total_pendapatan").value);
+
+      // Validasi input
+      if (!tanggalPendapatan) {
+        errorEl.textContent = "Tanggal pendapatan harus diisi.";
+        errorEl.style.display = "block";
+        return;
+      }
+      if (!namaSumber) {
+        errorEl.textContent = "Nama sumber harus diisi.";
+        errorEl.style.display = "block";
+        return;
+      }
+      if (isNaN(totalPendapatan) || totalPendapatan < 0) {
+        errorEl.textContent = "Total pendapatan harus angka valid.";
+        errorEl.style.display = "block";
+        return;
+      }
+
+      // Format tanggal ke YYYY-MM-DD HH:mm:ss
+      const date = new Date(tanggalPendapatan);
+      const pad = n => String(n).padStart(2, '0');
+      const formattedTanggal = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+
+      // Buat payload untuk API
+      const payload = {
+        tanggal_pendapatan: formattedTanggal,
+        nama_sumber: namaSumber,
+        total_pendapatan: totalPendapatan
+      };
+
+      const submitButton = formHasilUsaha.querySelector("button");
+      submitButton.disabled = true;
+      submitButton.textContent = "Mengirim...";
+
+      try {
+        const response = await fetch(URL_ADD_HASIL_USAHA, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Gagal mengirim data: ${response.status} - ${errorText}`);
+        }
+
+        const result = await response.json();
+        successEl.textContent = "Data berhasil dikirim!";
+        successEl.style.display = "block";
+        apiResponseDiv.style.display = 'block';
+        messageEl.textContent = result.Message || '-';
+        totalSHUEl.textContent = `Rp ${fmtNum(result.TotalSHU)}`;
+
+        // Isi tabel Pembagian
+        (result.Pembagian || []).forEach(item => {
+          tablePembagianBody.innerHTML += `<tr>
+            <td>${item.IDSHUTotal || '-'}</td>
+            <td>${item.IDSHU || '-'}</td>
+            <td>${item.NamaSHU || '-'}</td>
+            <td class="num">${fmtNum(item.Persentase)}%</td>
+            <td class="num">Rp ${fmtNum(item.JumlahSHU)}</td>
+          </tr>`;
+        });
+
+        // Refresh tabel Data Bisnis Koperasi, Detail SHU Anggota, dan Daftar HU Anggota
+        await fetchDaftarBisnis();
+        await fetchDetailSHUAnggota();
+        await fetchHUAnggota();
+
+        // Reset form
+        formHasilUsaha.reset();
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = "block";
+        console.error("Error submitting form:", err);
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Kirim";
+      }
+    });
+
+    // Event listener untuk form Tambah Simpanan Baru
+    formSimpananBaru.addEventListener("submit", async e => {
+      e.preventDefault();
+      simpananErrorEl.style.display = 'none';
+      simpananSuccessEl.style.display = 'none';
+
+      const userId = document.getElementById("user_id").value;
+      const tanggalTransaksi = document.getElementById("tanggal_transaksi").value;
+      const jumlahBayar = parseFloat(document.getElementById("jumlah_bayar").value);
+
+      // Validasi input
+      if (!userId) {
+        simpananErrorEl.textContent = "ID User harus dipilih.";
+        simpananErrorEl.style.display = "block";
+        return;
+      }
+      if (!tanggalTransaksi) {
+        simpananErrorEl.textContent = "Tanggal transaksi harus diisi.";
+        simpananErrorEl.style.display = "block";
+        return;
+      }
+      if (isNaN(jumlahBayar) || jumlahBayar <= 0) {
+        simpananErrorEl.textContent = "Jumlah bayar harus angka valid lebih dari 0.";
+        simpananErrorEl.style.display = "block";
+        return;
+      }
+
+      // Format tanggal ke YYYY-MM-DD HH:mm:ss
+      const date = new Date(tanggalTransaksi);
+      const pad = n => String(n).padStart(2, '0');
+      const formattedTanggal = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+
+      // Buat payload untuk API
+      const payload = {
+        user_id: userId,
+        tanggal_transaksi: formattedTanggal,
+        jumlah_bayar: jumlahBayar
+      };
+
+      const submitButton = formSimpananBaru.querySelector("button");
+      submitButton.disabled = true;
+      submitButton.textContent = "Mengirim...";
+
+      try {
+        const response = await fetch(URL_ADD_SIMPANAN, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Gagal mengirim data simpanan: ${response.status} - ${errorText}`);
+        }
+
+        const result = await response.json();
+        simpananSuccessEl.textContent = "Simpanan berhasil ditambahkan!";
+        simpananSuccessEl.style.display = "block";
+
+        // Refresh tabel Data Simpanan Anggota dan Daftar HU Anggota
+        await fetchAnggota();
+        await fetchHUAnggota();
+
+        // Reset form
+        formSimpananBaru.reset();
+      } catch (err) {
+        simpananErrorEl.textContent = err.message;
+        simpananErrorEl.style.display = "block";
+        console.error("Error submitting simpanan:", err);
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Kirim";
+      }
+    });
+
+    // Event listener untuk form Tambah SHU Tahunan
+    formShuTahunan.addEventListener("submit", async e => {
+      e.preventDefault();
+      shuTahunanErrorEl.style.display = 'none';
+      shuTahunanSuccessEl.style.display = 'none';
+      tableShuTahunanBody.innerHTML = '';
+
+      const periodeAwal = document.getElementById("periode_awal").value.trim();
+      const periodeAkhir = document.getElementById("periode_akhir").value.trim();
+      const namaPendapatan = document.getElementById("nama_pendapatan").value.trim();
+      const totalPendapatan = parseFloat(document.getElementById("total_pendapatan_tahunan").value);
+
+      // Validasi input
+      if (!periodeAwal) {
+        shuTahunanErrorEl.textContent = "Periode awal harus diisi.";
+        shuTahunanErrorEl.style.display = "block";
+        return;
+      }
+      if (!periodeAkhir) {
+        shuTahunanErrorEl.textContent = "Periode akhir harus diisi.";
+        shuTahunanErrorEl.style.display = "block";
+        return;
+      }
+      if (parseInt(periodeAkhir) < parseInt(periodeAwal)) {
+        shuTahunanErrorEl.textContent = "Periode akhir harus lebih besar atau sama dengan periode awal.";
+        shuTahunanErrorEl.style.display = "block";
+        return;
+      }
+      if (!namaPendapatan) {
+        shuTahunanErrorEl.textContent = "Nama pendapatan harus diisi.";
+        shuTahunanErrorEl.style.display = "block";
+        return;
+      }
+      if (isNaN(totalPendapatan) || totalPendapatan < 0) {
+        shuTahunanErrorEl.textContent = "Total pendapatan harus angka valid.";
+        shuTahunanErrorEl.style.display = "block";
+        return;
+      }
+
+      // Buat payload untuk API
+      const payload = {
+        periode_awal: periodeAwal,
+        periode_akhir: periodeAkhir,
+        nama_pendapatan: namaPendapatan,
+        total_pendapatan: totalPendapatan
+      };
+
+      const submitButton = formShuTahunan.querySelector("button");
+      submitButton.disabled = true;
+      submitButton.textContent = "Mengirim...";
+
+      try {
+        const response = await fetch(URL_ADD_SHU_TAHUNAN, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Gagal mengirim data SHU tahunan: ${response.status} - ${errorText}`);
+        }
+
+        const result = await response.json();
+        shuTahunanSuccessEl.textContent = "Data SHU tahunan berhasil dikirim!";
+        shuTahunanSuccessEl.style.display = "block";
+        apiResponseDiv.style.display = 'block';
+
+        // Isi tabel SHU Tahunan
+        await fetchShuTahunan(result);
+
+        // Refresh tabel Daftar HU Anggota
+        await fetchHUAnggota();
+
+        // Reset form
+        formShuTahunan.reset();
+      } catch (err) {
+        shuTahunanErrorEl.textContent = err.message;
+        shuTahunanErrorEl.style.display = "block";
+        console.error("Error submitting SHU tahunan:", err);
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Kirim";
+      }
+    });
+
+    // Fungsi umum untuk konfirmasi dan eksekusi DELETE
+    async function deleteData(url, label) {
+      const confirmDelete = confirm(`⚠️ Apakah kamu yakin ingin menghapus SEMUA data ${label}?`);
+      if (!confirmDelete) return;
+
+      try {
+        // Nonaktifkan tombol sementara
+        if (label === "HU") btnDeleteHU.disabled = true;
+        if (label === "SHU") btnDeleteSHU.disabled = true;
+        if (label === "SIMPANAN") btnDeleteSimpanan.disabled = true; 
+
+        // Jalankan DELETE request
+        const response = await fetch(url, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" }
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(errText || `Gagal menghapus data ${label}`);
+        }
+
+        const result = await response.json();
+        alert(`✅ ${result.message || `Data ${label} berhasil dihapus.`}`);
+        console.log(`DELETE ${label} berhasil:`, result);
+      } catch (err) {
+        console.error(`Error hapus ${label}:`, err);
+        alert(`❌ Terjadi kesalahan saat menghapus data ${label}: ${err.message}`);
+      } finally {
+        // Aktifkan kembali tombol
+        if (label === "HU") btnDeleteHU.disabled = false;
+        if (label === "SHU") btnDeleteSHU.disabled = false;
+        if (label === "SIMPANAN")btnDeleteSimpanan.disabled = false;
+      }
+    }
+
+    // Event listener untuk tombol HU
+    btnDeleteHU.addEventListener("click", () => {
+      deleteData(URL_DELETE_HU, "HU");
+    });
+
+    // Event listener untuk tombol SHU
+    btnDeleteSHU.addEventListener("click", () => {
+      deleteData(URL_DELETE_SHU, "SHU");
+    });
+
+    // Event listener untuk tombol SIMPANAN
+    btnDeleteSimpanan.addEventListener("click", () =>{
+      deleteData(URL_DELETE_SIMPANAN, "SIMPANAN");
+    })
+
+  </script>
+</body>
+</html>
+
+
+
+

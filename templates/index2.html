@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator SHU Jasa Modal - Golang</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .input-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-field label {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .input-field input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: #4facfe;
+            color: white;
+        }
+
+        .btn-success {
+            background: #51cf66;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .result {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .alert {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        @media (max-width: 768px) {
+            .input-group {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 10px;
+                margin: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .header p {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Kalkulator SHU jasa modal anggota</h1>
+            <p>Sistem Perhitungan Sisa Hasil Usaha - Golang Version</p>
+        </div>
+
+        <div class="input-group">
+            <div class="input-field">
+                <label for="totalSHUPercent">Total SHU Tahunan</label>
+                <input type="number" id="totalSHUPercent" placeholder="Total SHU yang akan dibagikan" step="0.01">
+            </div>
+            <div class="input-field">
+                <label for="jasaModalPercent">Persentase Jasa Modal (%)</label>
+                <input type="number" id="jasaModalPercent" value="40" step="0.01">
+            </div>
+        </div>
+
+        <h3>Data Transaksi Anggota</h3>
+        <div class="input-group">
+            <div class="input-field">
+                <label for="memberName">Nama Anggota</label>
+                <input type="text" id="memberName" placeholder="Masukkan nama anggota">
+            </div>
+            <div class="input-field">
+                <label for="hariTransaksi">Hari Transaksi</label>
+                <input type="number" id="hariTransaksi" placeholder="Hari ke-berapa" min="1" step="1">
+            </div>
+            <div class="input-field">
+                <label for="memberSavings">Simpanan saat ini</label>
+                <input type="number" id="memberSavings" placeholder="Simpanan hari ini" step="0.01">
+            </div>
+            <div class="input-field">
+                <label for="koperasiSavings">Simpanan Total Koperasi</label>
+                <input type="number" id="koperasiSavings" placeholder="Total simpanan koperasi hari ini" step="0.01">
+            </div>
+            <div class="input-field">
+                <label for="dailyProfit">Hasil Usaha Hari Ini (Boleh 0)</label>
+                <input type="number" id="dailyProfit" placeholder="Hasil usaha hari ini" step="0.01" min="0">
+            </div>
+            <div class="input-field">
+                <label>&nbsp;</label>
+                <button class="btn btn-primary" onclick="addTransaction()">Tambah Transaksi</button>
+            </div>
+        </div>
+
+        <div id="membersList"></div>
+
+        <div style="text-align: center; margin: 20px 0;">
+            <button class="btn btn-success" onclick="calculateSHU()">Hitung SHU Jasa Modal</button>
+            <button class="btn btn-danger" onclick="resetAll()">Reset Semua Data</button>
+        </div>
+
+        <div id="resultSection" class="result" style="display: none;">
+            <h3>Hasil Perhitungan SHU Jasa Modal</h3>
+            <div id="resultValue" style="font-size: 2em; font-weight: bold; margin: 20px 0;"></div>
+            <div id="calculationDetails"></div>
+        </div>
+    </div>
+
+    <script>
+        let transactions = [];
+
+        async function addTransaction() {
+            const memberName = document.getElementById('memberName').value.trim();
+            const hariTransaksi = parseFloat(document.getElementById('hariTransaksi').value);
+            const memberSavings = parseFloat(document.getElementById('memberSavings').value);
+            const koperasiSavings = parseFloat(document.getElementById('koperasiSavings').value);
+            const dailyProfitInput = document.getElementById('dailyProfit').value.trim();
+            const dailyProfit = dailyProfitInput === '' ? 0 : parseFloat(dailyProfitInput) || 0;
+
+            if (!memberName || !hariTransaksi || isNaN(memberSavings) || isNaN(koperasiSavings)) {
+                showAlert('Mohon lengkapi data transaksi!', 'error');
+                return;
+            }
+
+            const transaction = {
+                memberName: memberName,
+                hariTransaksi: hariTransaksi,
+                memberSavings: memberSavings,
+                koperasiSavings: koperasiSavings,
+                dailyProfit: dailyProfit
+            };
+
+            try {
+                const response = await fetch('/add-transaction', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(transaction)
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    showAlert(result.message, 'success');
+                    resetForm();
+                    loadTransactions();
+                } else {
+                    showAlert(result.message || 'Terjadi kesalahan', 'error');
+                }
+            } catch (error) {
+                showAlert('Terjadi kesalahan koneksi', 'error');
+            }
+        }
+
+        async function loadTransactions() {
+            try {
+                const response = await fetch('/get-transactions');
+                transactions = await response.json();
+                displayTransactions();
+            } catch (error) {
+                showAlert('Gagal memuat data transaksi', 'error');
+            }
+        }
+
+        async function updateTransaction(id, field, value) {
+            const transaction = transactions.find(t => t.id === id);
+            if (transaction) {
+                transaction[field] = parseFloat(value);
+
+                try {
+                    const response = await fetch('/update-transaction', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(transaction)
+                    });
+
+                    if (response.ok) {
+                        displayTransactions();
+                    } else {
+                        showAlert('Gagal mengupdate transaksi', 'error');
+                    }
+                } catch (error) {
+                    showAlert('Terjadi kesalahan koneksi', 'error');
+                }
+            }
+        }
+
+        async function removeTransaction(id) {
+            if (confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) {
+                try {
+                    const response = await fetch(`/delete-transaction?id=${id}`, {
+                        method: 'POST'
+                    });
+
+                    if (response.ok) {
+                        loadTransactions();
+                    } else {
+                        showAlert('Gagal menghapus transaksi', 'error');
+                    }
+                } catch (error) {
+                    showAlert('Terjadi kesalahan koneksi', 'error');
+                }
+            }
+        }
+
+        function displayTransactions() {
+            const membersList = document.getElementById('membersList');
+            if (transactions.length === 0) {
+                membersList.innerHTML = '<p style="text-align: center; color: #666; font-style: italic;">Belum ada data transaksi</p>';
+                return;
+            }
+
+            let html = '<h4 style="margin-bottom: 15px;">Daftar Transaksi Anggota:</h4>';
+
+            // Group transaksi berdasarkan nama anggota
+            const groupedTransactions = {};
+            transactions.forEach(transaction => {
+                if (!groupedTransactions[transaction.memberName]) {
+                    groupedTransactions[transaction.memberName] = [];
+                }
+                groupedTransactions[transaction.memberName].push(transaction);
+            });
+
+            // Tampilkan per anggota
+            Object.keys(groupedTransactions).forEach(memberName => {
+                html += `<div style="margin-bottom: 20px; border: 2px solid #4facfe; border-radius: 10px; padding: 15px;">`;
+                html += `<h5 style="color: #4facfe; margin-bottom: 15px;">${memberName}</h5>`;
+
+                groupedTransactions[memberName].forEach(transaction => {
+                    const ratio = transaction.hariTransaksi / transaction.hariTransaksi; // hari/hari (= 1)
+                    const savingsRatio = transaction.memberSavings / transaction.koperasiSavings;
+                    const contribution = ratio * savingsRatio * transaction.dailyProfit; // Kontribusi (bisa 0 jika HU = 0)
+
+                    html += `
+                         <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr auto; gap: 15px; align-items: center; margin-bottom: 10px;">
+                                <div>
+                                    <strong>Hari ${transaction.hariTransaksi}</strong>
+                                </div>
+                                <div>
+                                    <label>Hari Transaksi:</label>
+                                    <input type="number" value="${transaction.hariTransaksi}" 
+                                           onchange="updateTransaction(${transaction.id}, 'hariTransaksi', this.value)" 
+                                           min="1" step="1" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 100%;">
+                                </div>
+                                <div>
+                                    <label>Simpanan Hari Ini:</label>
+                                    <input type="number" value="${transaction.memberSavings}" 
+                                           onchange="updateTransaction(${transaction.id}, 'memberSavings', this.value)" 
+                                           step="0.01" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 100%;">
+                                </div>
+                                <div>
+                                    <label>Simpanan Koperasi:</label>
+                                    <input type="number" value="${transaction.koperasiSavings}" 
+                                           onchange="updateTransaction(${transaction.id}, 'koperasiSavings', this.value)" 
+                                           step="0.01" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 100%;">
+                                </div>
+                                <div>
+                                    <label>Hasil Usaha:</label>
+                                    <input type="number" value="${transaction.dailyProfit}" 
+                                           onchange="updateTransaction(${transaction.id}, 'dailyProfit', this.value)" 
+                                           step="0.01" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 100%;">
+                                </div>
+                                <div>
+                                    <button class="btn btn-danger" onclick="removeTransaction(${transaction.id})" style="padding: 8px 12px; font-size: 12px;">Hapus</button>
+                                </div>
+                            </div>
+                            <div style="background: #e9ecef; padding: 10px; border-radius: 5px; margin-bottom: 10px; font-size: 0.9em;">
+                                <strong>Kontribusi:</strong> ${ratio.toFixed(1)} × ${savingsRatio.toFixed(8)} × ${transaction.dailyProfit.toLocaleString()} = ${contribution.toLocaleString('id-ID', { minimumFractionDigits: 6 })}
+                                ${transaction.dailyProfit === 0 ? '<br><small style="color: #888; font-style: italic;">⚠️ Tidak ada hasil usaha pada hari ini</small>' : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+            });
+
+            membersList.innerHTML = html;
+        }
+
+        async function calculateSHU() {
+            const totalSHUPercent = parseFloat(document.getElementById('totalSHUPercent').value);
+            const jasaModalPercent = parseFloat(document.getElementById('jasaModalPercent').value);
+
+            if (!totalSHUPercent || !jasaModalPercent || transactions.length === 0) {
+                showAlert('Mohon lengkapi parameter dan data transaksi!', 'error');
+                return;
+            }
+
+            const requestData = {
+                totalSHUPercent: totalSHUPercent,
+                jasaModalPercent: jasaModalPercent,
+                transactions: transactions
+            };
+
+            try {
+                const response = await fetch('/calculate-shu', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    displayResults(result);
+                } else {
+                    showAlert(result.message || 'Terjadi kesalahan', 'error');
+                }
+            } catch (error) {
+                showAlert('Terjadi kesalahan koneksi', 'error');
+            }
+        }
+
+        function displayResults(result) {
+            document.getElementById('resultValue').textContent =
+                `Total SHU Semua Anggota: Rp ${result.totalSHUAllMembers.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            // Detail perhitungan umum
+            let detailsHtml = `
+                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; margin-top: 20px; text-align: left;">
+                    <h4 style="margin-bottom: 15px;">Detail Perhitungan Umum:</h4>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                        <span>Total Hasil Usaha Harian (Pembagi):</span>
+                        <span>${result.totalDailyProfits.toLocaleString('id-ID', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                        <span>Total SHU Tahunan:</span>
+                        <span>${document.getElementById('totalSHUPercent').value.toLocaleString('id-ID', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                        <span>Persentase Jasa Modal:</span>
+                        <span>${document.getElementById('jasaModalPercent').value}%</span>
+                    </div>
+                    <div style="font-size: 0.9em; color: rgba(255,255,255,0.8); margin-top: 10px;">
+                        <span>ℹ️ Hasil usaha per hari hanya dihitung sekali (tidak double) - jika ada transaksi di hari yang sama, hanya dihitung satu kali</span>
+                    </div>
+                </div>
+            `;
+
+            // Detail per anggota (yang paling penting)
+            detailsHtml += '<div style="margin-top: 30px;"><h3 style="color: #fff; text-align: center; margin-bottom: 20px;">📊 HASIL SHU PER ANGGOTA</h3>';
+
+            result.memberResults.forEach((member, index) => {
+                detailsHtml += `
+                    <div style="background: rgba(255,255,255,0.15); padding: 20px; border-radius: 10px; margin: 20px 0; border: 2px solid rgba(255,255,255,0.3);">
+                        <h4 style="color: #fff; margin-bottom: 15px; text-align: center;">
+                            🏆 ${member.memberName}
+                        </h4>
+                        
+                        <!-- Hasil SHU anggota ini -->
+                        <div style="background: linear-gradient(135deg, #ff6b6b, #feca57); padding: 15px; border-radius: 8px; text-align: center; margin-bottom: 15px;">
+                            <h3 style="color: #fff; margin: 0; font-size: 1.8em;">
+                                Rp ${member.shuAmount.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </h3>
+                        </div>
+
+                        <!-- Rumus perhitungan untuk anggota ini -->
+                        <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                                <span><strong>Rumus untuk ${member.memberName}:</strong></span>
+                                <span><strong>(${member.totalContributions.toLocaleString('id-ID', { minimumFractionDigits: 8 })} ÷ ${result.totalDailyProfits.toLocaleString('id-ID', { minimumFractionDigits: 2 })}) × ${document.getElementById('totalSHUPercent').value.toLocaleString('id-ID', { minimumFractionDigits: 2 })} × ${document.getElementById('jasaModalPercent').value}%</strong></span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                                <span>Total Kontribusi ${member.memberName}:</span>
+                                <span>${member.totalContributions.toLocaleString('id-ID', { minimumFractionDigits: 8 })}</span>
+                            </div>
+                        </div>
+
+                        <!-- Detail transaksi anggota ini -->
+                        <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px;">
+                            <h5 style="color: #fff; margin-bottom: 10px;">📋 Detail Transaksi ${member.memberName}:</h5>
+                `;
+
+                // Loop untuk setiap transaksi anggota ini
+                member.transactions.forEach(transaction => {
+                    const hariTransaksiRatio = transaction.hariTransaksi / transaction.hariTransaksi;
+                    const savingsRatio = transaction.memberSavings / transaction.koperasiSavings;
+                    const contribution = hariTransaksiRatio * savingsRatio * transaction.dailyProfit;
+
+                    detailsHtml += `
+                        <div style="background: rgba(255,255,255,0.1); padding: 10px; border-radius: 5px; margin: 8px 0; border-left: 3px solid #4facfe;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.2);">
+                                <span><strong>Hari ${transaction.hariTransaksi}:</strong></span>
+                                <span>(${hariTransaksiRatio.toFixed(1)} × ${savingsRatio.toFixed(8)} × ${transaction.dailyProfit.toLocaleString()}) = ${contribution.toLocaleString('id-ID', { minimumFractionDigits: 8 })}</span>
+                            </div>
+                            <div style="font-size: 0.85em; color: rgba(255,255,255,0.8); margin-top: 5px;">
+                                💰 Simpanan: ${transaction.memberSavings.toLocaleString()}/${transaction.koperasiSavings.toLocaleString()} | 📈 HU: ${transaction.dailyProfit.toLocaleString()}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                detailsHtml += `
+                        </div>
+                    </div>
+                `;
+            });
+
+            detailsHtml += '</div>';
+
+            document.getElementById('calculationDetails').innerHTML = detailsHtml;
+            document.getElementById('resultSection').style.display = 'block';
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function resetAll() {
+            if (confirm('Reset semua data?')) {
+                try {
+                    const response = await fetch('/reset', { method: 'POST' });
+                    if (response.ok) {
+                        document.getElementById('totalSHUPercent').value = '';
+                        document.getElementById('jasaModalPercent').value = '40';
+                        resetForm();
+                        document.getElementById('resultSection').style.display = 'none';
+                        loadTransactions();
+                        showAlert('Data berhasil direset', 'success');
+                    }
+                } catch (error) {
+                    showAlert('Terjadi kesalahan', 'error');
+                }
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('memberName').value = '';
+            document.getElementById('hariTransaksi').value = '';
+            document.getElementById('memberSavings').value = '';
+            document.getElementById('koperasiSavings').value = '';
+            document.getElementById('dailyProfit').value = '';
+        }
+
+        function showAlert(message, type) {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            document.querySelector('.container').insertBefore(alert, document.querySelector('.input-group'));
+            setTimeout(() => alert.remove(), 5000);
+        }
+
+        document.addEventListener('DOMContentLoaded', loadTransactions);
+    </script>
+</body>
+
+</html>
